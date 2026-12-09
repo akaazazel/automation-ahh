@@ -1,9 +1,11 @@
-import { cn } from "@/lib/utils";
+import prisma from "@/lib/db";
 
-const Page = () => {
+const Page = async () => {
+    const users = await prisma.user.findMany();
+
     return (
-        <div className={cn("text-red-400")}>
-            <p>Hello world!</p>
+        <div>
+            <p>{JSON.stringify(users)}</p>
         </div>
     );
 };
