@@ -1,6 +1,8 @@
+import { cn } from "@/lib/utils";
+
 const Page = () => {
     return (
-        <div className="text-red-400">
+        <div className={cn("text-red-400")}>
             <p>Hello world!</p>
         </div>
     );
