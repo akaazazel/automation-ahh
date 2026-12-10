@@ -51,6 +51,22 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
 
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+## Running with Docker
+
+1. **Start the containers**
+
+   ```bash
+   docker compose up --build
+   ```
+
+   This starts a PostgreSQL 16 database (`db`) and the Next.js application (`app`), automatically runs `prisma migrate deploy`, and serves the app at [http://localhost:3000](http://localhost:3000).
+
+2. **Stop the containers**
+
+   ```bash
+   docker compose down
+   ```
+
 ## Available Scripts
 
 - `npm run dev` — Start the Next.js development server with Turbopack
