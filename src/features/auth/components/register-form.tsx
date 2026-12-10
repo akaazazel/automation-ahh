@@ -90,6 +90,12 @@ export function RegisterForm() {
                                         type="button"
                                         disabled={isPending}
                                     >
+                                        <Image
+                                            alt="Github"
+                                            src={"/logos/github.svg"}
+                                            width={20}
+                                            height={20}
+                                        ></Image>
                                         Continue with Github
                                     </Button>
                                     <Button
@@ -98,6 +104,12 @@ export function RegisterForm() {
                                         type="button"
                                         disabled={isPending}
                                     >
+                                        <Image
+                                            alt="Github"
+                                            src={"/logos/google.svg"}
+                                            width={20}
+                                            height={20}
+                                        ></Image>
                                         Continue with Google
                                     </Button>
                                 </div>
