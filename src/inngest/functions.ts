@@ -1,18 +1,24 @@
 // src/inngest/functions.ts
 import prisma from "@/lib/db";
 import { inngest } from "./client";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { generateText } from "ai";
 
-export const helloWorld = inngest.createFunction(
-    { id: "hello-world", triggers: { event: "test/hello.world" } },
+const google = createGoogleGenerativeAI();
+
+export const execute = inngest.createFunction(
+    { id: "execute-ai", triggers: { event: "execute/ai" } },
     async ({ event, step }) => {
-        await step.sleep("fetching", "3s");
-        await step.sleep("transcribing", "2s");
-        await step.sleep("feeding-ai", "3s");
-
-        return prisma.workflow.create({
-            data: {
-                name: "inngest-workflow",
+        const { steps } = await step.ai.wrap(
+            "gemini-generate-text",
+            generateText,
+            {
+                model: google("gemini-2.5-flash"),
+                system: "You are a helpfull assistant.",
+                prompt: "Who is sydney sweeny?",
             },
-        });
+        );
+
+        return steps;
     },
 );
