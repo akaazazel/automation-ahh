@@ -28,7 +28,7 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
 
    ```env
    # database
-   DATABASE_URL="postgresql://user:password@localhost:5432/mydb"
+   DATABASE_URL=postgresql://user:password@localhost:5432/mydb
 
    # better auth
    BETTER_AUTH_SECRET=some_secret_key
