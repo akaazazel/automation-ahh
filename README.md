@@ -51,6 +51,17 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
 
    Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+## Background Jobs (Inngest)
+
+This project uses **Inngest** for background jobs. Run the Inngest dev server in a Docker container rather than installing/running the CLI locally:
+
+```bash
+docker run --rm -p 8288:8288 inngest/inngest \
+  inngest dev -u http://host.docker.internal:3000/api/inngest
+```
+
+Then open the Inngest Dev Server UI at [http://localhost:8288](http://localhost:8288).
+
 ## Available Scripts
 
 - `npm run dev` — Start the Next.js development server with Turbopack

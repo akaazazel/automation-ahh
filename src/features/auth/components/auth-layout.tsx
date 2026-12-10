@@ -9,12 +9,12 @@ export const AuthLayout = ({ children }: { children: React.ReactNode }) => {
                     href="/"
                     className="flex items-center gap-2 self-center font-medium"
                 >
-                    <Image
+                    {/* <Image
                         alt="Logo"
                         src="logos/logo.svg"
                         width={30}
                         height={30}
-                    ></Image>
+                    ></Image> */}
                 </Link>
                 {children}
             </div>
