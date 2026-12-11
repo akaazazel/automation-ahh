@@ -1,29 +1,8 @@
-import { inngest } from "@/inngest/client";
 import { createTRPCRouter, protectedProcedure, baseProcedure } from "../init";
-import prisma from "@/lib/db";
+import { workflowsRouter } from "@/features/workflows/server/routers";
 
 export const appRouter = createTRPCRouter({
-    testAI: baseProcedure.mutation(async () => {
-        await inngest.send({
-            name: "execute/ai",
-        });
-
-        return { success: true, message: "Job queued" };
-    }),
-
-    getWorkflows: protectedProcedure.query(({ ctx }) => {
-        return prisma.workflow.findMany();
-    }),
-    createWorkflow: protectedProcedure.mutation(async () => {
-        await inngest.send({
-            name: "test/hello.world",
-            data: {
-                email: "cvakshay67@gmail.com",
-            },
-        });
-
-        return { success: true, message: "Job queued" };
-    }),
+    workflows: workflowsRouter,
 });
 
 // export type definition of API
