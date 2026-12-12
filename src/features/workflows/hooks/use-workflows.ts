@@ -8,11 +8,13 @@ import {
 import { err } from "inngest/types";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useWorkflowsParams } from "./use-workflows-params";
 
 export const useSuspenseWorkflows = () => {
     const trpc = useTRPC();
+    const [params] = useWorkflowsParams();
 
-    return useSuspenseQuery(trpc.workflows.getMany.queryOptions());
+    return useSuspenseQuery(trpc.workflows.getMany.queryOptions(params));
 };
 
 export const useCreateWorkflow = () => {
@@ -26,7 +28,7 @@ export const useCreateWorkflow = () => {
                 toast.success(`Workflow ${data.name} created`);
                 router.push(`/workflows/${data.id}`);
                 queryClient.invalidateQueries(
-                    trpc.workflows.getMany.queryOptions(),
+                    trpc.workflows.getMany.queryOptions({}),
                 );
             },
             onError: (error) => {
