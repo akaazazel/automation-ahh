@@ -1,11 +1,8 @@
-import { baseProcedure, createTRPCRouter, protectedProcedure } from "../init";
-import prisma from "@/lib/db";
+import { createTRPCRouter, protectedProcedure, baseProcedure } from "../init";
+import { workflowsRouter } from "@/features/workflows/server/routers";
 
 export const appRouter = createTRPCRouter({
-    getUsers: protectedProcedure.query(({ ctx }) => {
-        console.log({ userId: ctx.auth.user.id });
-        return prisma.user.findMany({ where: { id: ctx.auth.user.id } });
-    }),
+    workflows: workflowsRouter,
 });
 
 // export type definition of API
