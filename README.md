@@ -1,6 +1,8 @@
 # automation-ahh
 
-A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, tRPC, TanStack React Query, and Tailwind CSS.
+**AI Workflow Automation Platform** - a web-based no-code platform for creating, validating, and executing intelligent workflows using a visual node-based editor and LLM-assisted workflow generation. Workflows are validated for structural and data compatibility, and executed as Directed Acyclic Graphs (DAGs) with dependency-aware scheduling, AI processing nodes, external triggers/actions, and execution monitoring.
+
+Built with Next.js, TypeScript, Prisma (PostgreSQL), Better Auth, tRPC, TanStack React Query, Inngest, and Tailwind CSS.
 
 ## Prerequisites
 
