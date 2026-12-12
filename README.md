@@ -11,11 +11,12 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
 
 ## Running Locally
 
-1. **Install Docker and run Inngest**
+1. **Start PostgreSQL and Inngest**
 
-    Install [Docker](https://www.docker.com/get-started/) if you haven't already, then pull and run the official [Inngest Docker image](https://hub.docker.com/r/inngest/inngest) (see the [Inngest Dev Server docs](https://www.inngest.com/docs/local-development) for details):
+    Install [Docker](https://www.docker.com/get-started/) if you haven't already, then start the local PostgreSQL container and the [Inngest Dev Server](https://www.inngest.com/docs/local-development):
 
     ```bash
+    docker compose up -d db
     docker run --rm -p 8288:8288 -p 8289:8289 inngest/inngest
     ```
 
@@ -35,7 +36,7 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
     cp .env.example .env
     ```
 
-    Update `.env` with your PostgreSQL connection string and Better Auth settings.
+    Update `.env` with your PostgreSQL connection string (for the local `db` container: `postgresql://postgres:postgres@localhost:5432/automation_ahh`), Better Auth settings, and AI/Inngest variables.
 
 4. **Run database migrations**
 
@@ -52,6 +53,22 @@ A Next.js application built with TypeScript, Prisma (PostgreSQL), Better Auth, t
     ```
 
     Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Running with Docker Compose
+
+1. **Start the containers**
+
+    ```bash
+    docker compose up -d --build
+    ```
+
+    This starts a PostgreSQL 16 database (`db`), the Next.js application (`app` at [http://localhost:3000](http://localhost:3000)), and the Inngest Dev Server (`inngest` at [http://localhost:8288](http://localhost:8288)), and automatically runs `prisma migrate deploy`.
+
+2. **Stop the containers**
+
+    ```bash
+    docker compose down
+    ```
 
 ## Roadmap & Progress
 
@@ -71,22 +88,6 @@ This checklist tracks progress against the [Build Plan](.docs/BUILD_PLAN.md) (Ph
 - [ ] **M10. Validator and AI generation** — Full `WorkflowDefinition` validator + natural-language workflow generation
 - [ ] **M11. Evaluation and paper** — Benchmark prompt set & generation reliability evaluation
 - [ ] **M12. Hardening and docs** — Security pass, execution retention, backup/restore notes, demo workflows
-
-## Running with Docker
-
-1. **Start the containers**
-
-   ```bash
-   docker compose up --build
-   ```
-
-   This starts a PostgreSQL 16 database (`db`) and the Next.js application (`app`), automatically runs `prisma migrate deploy`, and serves the app at [http://localhost:3000](http://localhost:3000).
-
-2. **Stop the containers**
-
-   ```bash
-   docker compose down
-   ```
 
 ## Available Scripts
 
