@@ -30,12 +30,25 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-automation_ahh}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-change_me_in_production}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      INNGEST_DEV: ${INNGEST_DEV:-1}
+      INNGEST_BASE_URL: http://inngest:8288
+      GOOGLE_GENERATIVE_AI_API_KEY: ${GOOGLE_GENERATIVE_AI_API_KEY}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:3000/ >/dev/null 2>&1 || exit 1"]
       interval: 10s
       timeout: 5s
       retries: 3
       start_period: 15s
+
+  inngest:
+    image: inngest/inngest:latest
+    restart: unless-stopped
+    command: inngest dev -u http://app:3000/api/inngest --no-discovery
+    ports:
+      - "8288:8288"
+    depends_on:
+      app:
+        condition: service_healthy
 
 volumes:
   postgres_data:
