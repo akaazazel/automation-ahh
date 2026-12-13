@@ -62,7 +62,7 @@ This checklist tracks progress against the [Build Plan](.docs/BUILD_PLAN.md) (Ph
 - [x] **M0. Local foundation** — Next.js 15, Tailwind/shadcn, Prisma, Docker Compose (Postgres + App), Inngest container
 - [x] **M0 Spikes** — Self-hosted Inngest realtime channel + AI Integration
 - [x] **M1. Database, tRPC, auth** — Prisma models, tRPC + TanStack Query, Better Auth (email/password)
-- [ ] **M2. Shell and workflows CRUD** — Dashboard layout, workflow create/list/rename/delete with search & pagination
+- [x] **M2. Shell and workflows CRUD** — Dashboard layout, workflow create/list/rename/delete with search & pagination
 - [ ] **M3. Node registry and editor** — Node registry, React Flow canvas, Jotai state, config dialogs, transactional Save
 - [ ] **M4. Execution engine (sequential)** — Topological sort, `execute-workflow` Inngest function, Handlebars templating
 - [ ] **M5. Live status** — Per-node `loading / success / error` live updates on the canvas
