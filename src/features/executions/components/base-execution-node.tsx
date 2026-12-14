@@ -7,6 +7,7 @@ import { memo, type ReactNode, useCallback } from "react";
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node";
 import { BaseHandle } from "@/components/react-flow/base-handle";
 import { WorkflowNode } from "@/components/workflow-node";
+import { useReactFlow } from "@xyflow/react";
 
 interface BaseExecutionNodeProps extends NodeProps {
     icon: LucideIcon | string;
@@ -28,7 +29,23 @@ export const BaseExecutionNode = memo(
         onSettings,
         onDoubleClick,
     }: BaseExecutionNodeProps) => {
-        const handleDelete = () => {};
+        const { setNodes, setEdges } = useReactFlow();
+
+        const handleDelete = () => {
+            setNodes((currentNodes) => {
+                const updatedNodes = currentNodes.filter(
+                    (node) => node.id !== id,
+                );
+                return updatedNodes;
+            });
+
+            setEdges((currentEdges) => {
+                const updatedEdges = currentEdges.filter(
+                    (edge) => edge.source !== id && edge.target !== id,
+                );
+                return updatedEdges;
+            });
+        };
 
         return (
             <WorkflowNode
