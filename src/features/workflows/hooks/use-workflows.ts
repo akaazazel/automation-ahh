@@ -1,13 +1,13 @@
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
 import { useTRPC } from "@/trpc/client";
 import {
     useMutation,
     useQueryClient,
-    useSuspenseQueries,
     useSuspenseQuery,
 } from "@tanstack/react-query";
-import { err } from "inngest/types";
-import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+
 import { useWorkflowsParams } from "./use-workflows-params";
 
 export const useSuspenseWorkflows = () => {
@@ -55,6 +55,56 @@ export const useRemoveWorkflow = () => {
             },
             onError: (error) => {
                 toast.error(`Failed to delete workflow: ${error.message}`);
+            },
+        }),
+    );
+};
+
+export const useSuspenseWorkflow = (id: string) => {
+    const trpc = useTRPC();
+
+    return useSuspenseQuery(trpc.workflows.getOne.queryOptions({ id }));
+};
+
+export const useUpdateWorkflowName = () => {
+    const queryClient = useQueryClient();
+    const trpc = useTRPC();
+
+    return useMutation(
+        trpc.workflows.updateName.mutationOptions({
+            onSuccess: (data) => {
+                toast.success(`Workflow ${data.name} updated`);
+                queryClient.invalidateQueries(
+                    trpc.workflows.getMany.queryOptions({}),
+                );
+                queryClient.invalidateQueries(
+                    trpc.workflows.getOne.queryOptions({ id: data.id }),
+                );
+            },
+            onError: (error) => {
+                toast.error(`Failed to update workflow: ${error.message}`);
+            },
+        }),
+    );
+};
+
+export const useUpdateWorkflow = () => {
+    const queryClient = useQueryClient();
+    const trpc = useTRPC();
+
+    return useMutation(
+        trpc.workflows.update.mutationOptions({
+            onSuccess: (data) => {
+                toast.success(`Workflow ${data.name} saved`);
+                queryClient.invalidateQueries(
+                    trpc.workflows.getMany.queryOptions({}),
+                );
+                queryClient.invalidateQueries(
+                    trpc.workflows.getOne.queryOptions({ id: data.id }),
+                );
+            },
+            onError: (error) => {
+                toast.error(`Failed to save workflow: ${error.message}`);
             },
         }),
     );
