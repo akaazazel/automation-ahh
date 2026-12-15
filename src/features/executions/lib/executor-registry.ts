@@ -2,11 +2,17 @@ import { NodeType } from "@/generated/prisma/enums";
 import { NodeExecutor } from "../types";
 import { manualTriggerExecutor } from "@/features/triggers/components/manual-trigger/executor";
 import { httpRequestExecutor } from "../components/http-request/executor";
+import { variableExecutor } from "../components/variable/executor";
+import { parseJsonExecutor } from "../components/parse-json/executor";
+import { webhookExecutor } from "@/features/triggers/components/webhook/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
     [NodeType.INITIAL]: manualTriggerExecutor,
+    [NodeType.WEBHOOK]: webhookExecutor,
     [NodeType.HTTP_REQUEST]: httpRequestExecutor,
+    [NodeType.VARIABLE]: variableExecutor,
+    [NodeType.PARSE_JSON]: parseJsonExecutor,
 };
 
 export const getExecutor = (type: NodeType): NodeExecutor => {

@@ -2,7 +2,13 @@
 
 import { createId } from "@paralleldrive/cuid2";
 import { useReactFlow } from "@xyflow/react";
-import { GlobeIcon, MousePointerIcon } from "lucide-react";
+import {
+    BracesIcon,
+    GlobeIcon,
+    MousePointerIcon,
+    VariableIcon,
+    WebhookIcon,
+} from "lucide-react";
 import React, { useCallback } from "react";
 import { toast } from "sonner";
 import {
@@ -31,6 +37,12 @@ const triggerNodes: NodeTypeOption[] = [
         description: "Runs the flow on clicking a button.",
         icon: MousePointerIcon,
     },
+    {
+        type: NodeType.WEBHOOK,
+        label: "Webhook",
+        description: "Runs the flow when a URL is called.",
+        icon: WebhookIcon,
+    },
 ];
 
 const executionNodes: NodeTypeOption[] = [
@@ -40,7 +52,24 @@ const executionNodes: NodeTypeOption[] = [
         description: "Makes a HTTP request.",
         icon: GlobeIcon,
     },
+    {
+        type: NodeType.VARIABLE,
+        label: "Variable",
+        description: "Stores a value for later nodes.",
+        icon: VariableIcon,
+    },
+    {
+        type: NodeType.PARSE_JSON,
+        label: "Parse JSON",
+        description: "Turns a JSON string into an object.",
+        icon: BracesIcon,
+    },
 ];
+
+const singleInstanceTriggers: Partial<Record<NodeType, string>> = {
+    [NodeType.MANUAL_TRIGGER]: "manual trigger",
+    [NodeType.WEBHOOK]: "webhook trigger",
+};
 
 interface NodeSelectorProps {
     open: boolean;
@@ -56,15 +85,15 @@ export function NodeSelector({
     const { setNodes, getNodes, screenToFlowPosition } = useReactFlow();
     const handleNodeSelect = useCallback(
         (selection: NodeTypeOption) => {
-            if (selection.type === NodeType.MANUAL_TRIGGER) {
-                const nodes = getNodes();
-                const hasManualTrigger = nodes.some(
-                    (node) => node.type === NodeType.MANUAL_TRIGGER,
+            const singleLabel = singleInstanceTriggers[selection.type];
+            if (singleLabel) {
+                const alreadyExists = getNodes().some(
+                    (node) => node.type === selection.type,
                 );
 
-                if (hasManualTrigger) {
+                if (alreadyExists) {
                     toast.error(
-                        "Only one manual trigger per workflow is allowed!",
+                        `Only one ${singleLabel} per workflow is allowed!`,
                     );
                     return;
                 }

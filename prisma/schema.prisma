@@ -94,7 +94,10 @@ model Workflow {
 enum NodeType {
   INITIAL
   MANUAL_TRIGGER
+  WEBHOOK
   HTTP_REQUEST
+  VARIABLE
+  PARSE_JSON
 }
 
 model Node {
