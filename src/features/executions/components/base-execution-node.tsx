@@ -21,6 +21,8 @@ interface BaseExecutionNodeProps extends NodeProps {
     status?: NodeStatus;
     onSettings?: () => void;
     onDoubleClick?: () => void;
+    /** Custom output handles. Defaults to a single "source-1" handle. */
+    outputs?: { id: string; label: string }[];
 }
 
 export const BaseExecutionNode = memo(
@@ -33,6 +35,7 @@ export const BaseExecutionNode = memo(
         status = "initial",
         onSettings,
         onDoubleClick,
+        outputs,
     }: BaseExecutionNodeProps) => {
         const { setNodes, setEdges } = useReactFlow();
 
@@ -78,11 +81,30 @@ export const BaseExecutionNode = memo(
                                 type="target"
                                 position={Position.Left}
                             />
-                            <BaseHandle
-                                id="source-1"
-                                type="source"
-                                position={Position.Right}
-                            />
+                            {outputs ? (
+                                outputs.map((output, index) => (
+                                    <BaseHandle
+                                        key={output.id}
+                                        id={output.id}
+                                        type="source"
+                                        position={Position.Right}
+                                        title={output.label}
+                                        style={{
+                                            top: `${((index + 1) * 100) / (outputs.length + 1)}%`,
+                                        }}
+                                    >
+                                        <span className="pointer-events-none absolute left-full top-1/2 ml-1.5 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                            {output.label}
+                                        </span>
+                                    </BaseHandle>
+                                ))
+                            ) : (
+                                <BaseHandle
+                                    id="source-1"
+                                    type="source"
+                                    position={Position.Right}
+                                />
+                            )}
                         </BaseNodeContent>
                     </BaseNode>
                 </NodeStatusIndicator>

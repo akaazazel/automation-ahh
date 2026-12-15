@@ -4,6 +4,7 @@ import { manualTriggerExecutor } from "@/features/triggers/components/manual-tri
 import { httpRequestExecutor } from "../components/http-request/executor";
 import { variableExecutor } from "../components/variable/executor";
 import { parseJsonExecutor } from "../components/parse-json/executor";
+import { ifExecutor } from "../components/if/executor";
 import { webhookExecutor } from "@/features/triggers/components/webhook/executor";
 
 export const executorRegistry: Record<NodeType, NodeExecutor> = {
@@ -13,6 +14,7 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.HTTP_REQUEST]: httpRequestExecutor,
     [NodeType.VARIABLE]: variableExecutor,
     [NodeType.PARSE_JSON]: parseJsonExecutor,
+    [NodeType.IF]: ifExecutor,
 };
 
 export const getExecutor = (type: NodeType): NodeExecutor => {

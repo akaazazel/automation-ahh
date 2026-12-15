@@ -4,6 +4,7 @@ import { createId } from "@paralleldrive/cuid2";
 import { useReactFlow } from "@xyflow/react";
 import {
     BracesIcon,
+    GitBranchIcon,
     GlobeIcon,
     MousePointerIcon,
     VariableIcon,
@@ -63,6 +64,12 @@ const executionNodes: NodeTypeOption[] = [
         label: "Parse JSON",
         description: "Turns a JSON string into an object.",
         icon: BracesIcon,
+    },
+    {
+        type: NodeType.IF,
+        label: "If / Else",
+        description: "Branches the flow on a condition.",
+        icon: GitBranchIcon,
     },
 ];
 

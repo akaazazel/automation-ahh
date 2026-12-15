@@ -98,6 +98,7 @@ enum NodeType {
   HTTP_REQUEST
   VARIABLE
   PARSE_JSON
+  IF
 }
 
 model Node {
