@@ -74,6 +74,19 @@
 
 6. **Make Inngest discover the app.** With the app running, the Inngest Dev Server should pick up `http://localhost:3000/api/inngest`. If it doesn't, add it manually in the Inngest dashboard under _Apps_.
 
+## Webhook tunnel
+
+Services like GitHub can't reach `localhost`. Set `TUNNEL_PROVIDER` in `.env` and `npm run dev` also opens a public tunnel; the Webhook node dialog then shows the public URL.
+
+| Variable                   | Purpose                                                                  |
+| -------------------------- | ------------------------------------------------------------------------ |
+| `TUNNEL_PROVIDER`          | `cloudflared` (free, no account) or `ngrok`. Empty disables the tunnel   |
+| `TUNNEL_NGROK_DOMAIN`      | ngrok reserved domain (stable URL)                                       |
+| `TUNNEL_CLOUDFLARED_TOKEN` | Cloudflare named-tunnel token (stable URL, also needs `WEBHOOK_BASE_URL`) |
+| `WEBHOOK_BASE_URL`         | Your own public base URL; overrides the tunnel URL shown in the UI       |
+
+The provider CLI must be installed (`cloudflared` or `ngrok`). The tunnel points at a small local gateway (`src/lib/tunnel/gateway.ts`) that forwards only `GET`/`POST /api/webhooks/<id>` to the app, so the dashboard, auth and tRPC are never exposed. Quick-tunnel URLs change on every restart, so update the URL in GitHub when that happens.
+
 ## Scripts
 
 | Command          | Description                 |

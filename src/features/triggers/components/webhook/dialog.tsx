@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useTunnelStatus } from "@/features/tunnel/hooks/use-tunnel-status";
 
 interface Props {
     open: boolean;
@@ -23,9 +24,12 @@ export const WebhookDialog = ({ open, onOpenChange }: Props) => {
     const params = useParams<{ workflowId: string }>();
     const [copied, setCopied] = useState(false);
 
-    const baseUrl =
+    const { data: tunnel } = useTunnelStatus();
+
+    const localBase =
         typeof window !== "undefined" ? window.location.origin : "";
-    const webhookUrl = `${baseUrl}/api/webhooks/${params.workflowId}`;
+    const publicBase = tunnel?.publicBaseUrl ?? null;
+    const webhookUrl = `${publicBase ?? localBase}/api/webhooks/${params.workflowId}`;
 
     const copy = async () => {
         try {
@@ -63,6 +67,15 @@ export const WebhookDialog = ({ open, onOpenChange }: Props) => {
                             )}
                         </Button>
                     </div>
+                    <p className="text-xs text-muted-foreground">
+                        {publicBase
+                            ? "Public URL: reachable from services like GitHub."
+                            : tunnel?.status === "starting"
+                              ? "Starting tunnel…"
+                              : tunnel?.status === "error"
+                                ? `Tunnel failed: ${tunnel.error}. Showing the local URL, which external services cannot reach.`
+                                : "Local URL only. Set TUNNEL_PROVIDER in .env to get a public URL for GitHub and other services."}
+                    </p>
                     <p className="text-xs text-muted-foreground">
                         The request is available in later nodes as{" "}
                         {"{{webhook.body}}"}, {"{{webhook.query}}"} and{" "}
