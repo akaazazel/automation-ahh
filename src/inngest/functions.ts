@@ -1,24 +1,48 @@
 // src/inngest/functions.ts
-import prisma from "@/lib/db";
+import { NonRetriableError } from "inngest";
 import { inngest } from "./client";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { generateText } from "ai";
+import prisma from "@/lib/db";
+import { topologicalSort } from "./utils";
+import { NodeType } from "@/generated/prisma/enums";
+import { getExecutor } from "@/features/executions/lib/executor-registry";
+import { exec } from "child_process";
 
-const google = createGoogleGenerativeAI();
-
-export const execute = inngest.createFunction(
-    { id: "execute-ai", triggers: { event: "execute/ai" } },
+export const executeWorkflow = inngest.createFunction(
+    {
+        id: "execute-workflow",
+        triggers: { event: "workflows/execute.workflow" },
+    },
     async ({ event, step }) => {
-        const { steps } = await step.ai.wrap(
-            "gemini-generate-text",
-            generateText,
-            {
-                model: google("gemini-2.5-flash"),
-                system: "You are a helpfull assistant.",
-                prompt: "Who is sydney sweeny?",
-            },
-        );
+        const workflowId = event.data.workflowId;
 
-        return steps;
+        if (!workflowId) {
+            throw new NonRetriableError("Workflow ID is missing!");
+        }
+
+        const sortedNodes = await step.run("prepare-workflow", async () => {
+            const workflow = await prisma.workflow.findUniqueOrThrow({
+                where: { id: workflowId },
+                include: {
+                    nodes: true,
+                    connections: true,
+                },
+            });
+
+            return topologicalSort(workflow.nodes, workflow.connections);
+        });
+
+        let context = event.data.initialData || {};
+
+        for (const node of sortedNodes) {
+            const executor = getExecutor(node.type as NodeType);
+            context = await executor({
+                data: node.data as Record<string, unknown>,
+                nodeId: node.id,
+                context,
+                step,
+            });
+        }
+
+        return { workflowId, result: context };
     },
 );
