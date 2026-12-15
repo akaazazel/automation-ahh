@@ -136,3 +136,13 @@ model Connection {
 
   @@unique([fromNodeId, toNodeId, fromOutput, toInput])
 }
+
+model TunnelConfig {
+  id             String   @id @default("default")
+  provider       String   @default("none")
+  autoStart      Boolean  @default(true)
+  webhookBaseUrl String?
+  config         Json?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}

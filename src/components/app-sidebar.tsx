@@ -6,6 +6,7 @@ import {
     HistoryIcon,
     KeyIcon,
     LogOutIcon,
+    SettingsIcon,
     StarIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -42,6 +43,11 @@ const menuItems = [
                 title: "Executions",
                 icon: HistoryIcon,
                 url: "/executions",
+            },
+            {
+                title: "Settings",
+                icon: SettingsIcon,
+                url: "/settings",
             },
         ],
     },

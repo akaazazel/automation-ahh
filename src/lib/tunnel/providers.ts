@@ -1,4 +1,6 @@
 import { type ChildProcess, spawn } from "node:child_process";
+import { bin as cloudflaredBin } from "cloudflared";
+import type { TunnelSettings } from "./config";
 
 export type TunnelProviderName = "cloudflared" | "ngrok";
 
@@ -10,9 +12,11 @@ export interface RunningTunnel {
 
 interface ProviderSpec {
     command: string;
-    args: (port: number, env: NodeJS.ProcessEnv) => string[];
+    args: (port: number, settings: TunnelSettings) => string[];
     /** Extracts the public URL from a line of process output. */
     parseUrl: (line: string) => string | null;
+    /** If the provider uses a pre-configured URL instead of stdout, return it here (or throw). */
+    staticUrl?: (settings: TunnelSettings) => string | null;
     installHint: string;
 }
 
@@ -21,16 +25,18 @@ const NGROK_URL = /"url":"(https:\/\/[^"]+)"|url=(https:\/\/\S+)/;
 
 const PROVIDERS: Record<TunnelProviderName, ProviderSpec> = {
     cloudflared: {
-        command: "cloudflared",
-        args: (port, env) => {
-            // Named tunnel (stable URL): needs TUNNEL_CLOUDFLARED_TOKEN and WEBHOOK_BASE_URL.
-            if (env.TUNNEL_CLOUDFLARED_TOKEN) {
+        command: cloudflaredBin || "cloudflared",
+        args: (port, settings) => {
+            if (
+                settings.cloudflared.mode === "named" &&
+                settings.cloudflared.token
+            ) {
                 return [
                     "tunnel",
                     "--no-autoupdate",
                     "run",
                     "--token",
-                    env.TUNNEL_CLOUDFLARED_TOKEN,
+                    settings.cloudflared.token,
                 ];
             }
             // Quick tunnel: free, no account, random *.trycloudflare.com URL.
@@ -42,20 +48,34 @@ const PROVIDERS: Record<TunnelProviderName, ProviderSpec> = {
             ];
         },
         parseUrl: (line) => line.match(TRYCLOUDFLARE)?.[0] ?? null,
+        staticUrl: (settings) => {
+            if (settings.cloudflared.mode !== "named") return null;
+            if (!settings.cloudflared.token) {
+                throw new Error(
+                    "Cloudflare tunnel token is required for named tunnel mode",
+                );
+            }
+            if (!settings.webhookBaseUrl) {
+                throw new Error(
+                    "Public Webhook Base URL is required when using a named Cloudflare tunnel",
+                );
+            }
+            return settings.webhookBaseUrl.replace(/\/+$/, "");
+        },
         installHint:
             "Install cloudflared: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/",
     },
     ngrok: {
         command: "ngrok",
-        args: (port, env) => {
+        args: (port, settings) => {
             const args = [
                 "http",
                 `127.0.0.1:${port}`,
                 "--log=stdout",
                 "--log-format=json",
             ];
-            if (env.TUNNEL_NGROK_DOMAIN) {
-                args.push(`--url=https://${env.TUNNEL_NGROK_DOMAIN}`);
+            if (settings.ngrok.domain) {
+                args.push(`--url=https://${settings.ngrok.domain}`);
             }
             return args;
         },
@@ -76,26 +96,24 @@ export function isProviderName(value: string): value is TunnelProviderName {
 export function startProvider(
     name: TunnelProviderName,
     port: number,
-    env: NodeJS.ProcessEnv = process.env,
+    settings: TunnelSettings,
     timeoutMs = 30_000,
 ): RunningTunnel {
     const spec = PROVIDERS[name];
-    const child = spawn(spec.command, spec.args(port, env), {
+
+    // Validate static URL before spawning if applicable (e.g. named cloudflared tunnel).
+    let resolvedStaticUrl: string | null = null;
+    if (spec.staticUrl) {
+        resolvedStaticUrl = spec.staticUrl(settings);
+    }
+
+    const child = spawn(spec.command, spec.args(port, settings), {
         stdio: ["ignore", "pipe", "pipe"],
     });
 
     const url = new Promise<string>((resolve, reject) => {
-        // Named Cloudflare tunnels never print their URL: use the configured one.
-        if (name === "cloudflared" && env.TUNNEL_CLOUDFLARED_TOKEN) {
-            if (env.WEBHOOK_BASE_URL) {
-                resolve(env.WEBHOOK_BASE_URL.replace(/\/+$/, ""));
-            } else {
-                reject(
-                    new Error(
-                        "WEBHOOK_BASE_URL must be set when using TUNNEL_CLOUDFLARED_TOKEN",
-                    ),
-                );
-            }
+        if (resolvedStaticUrl) {
+            resolve(resolvedStaticUrl);
             return;
         }
 
