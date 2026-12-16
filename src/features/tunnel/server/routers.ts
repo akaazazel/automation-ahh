@@ -18,6 +18,7 @@ const tunnelConfigSchema = z.object({
         token: z.string().optional(),
     }),
     ngrok: z.object({
+        authtoken: z.string().optional(),
         domain: z.string().optional(),
     }),
 });

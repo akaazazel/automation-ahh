@@ -17,6 +17,8 @@ interface ProviderSpec {
     parseUrl: (line: string) => string | null;
     /** If the provider uses a pre-configured URL instead of stdout, return it here (or throw). */
     staticUrl?: (settings: TunnelSettings) => string | null;
+    /** Optional extra environment variables for the spawned process. */
+    env?: (settings: TunnelSettings) => Record<string, string>;
     installHint: string;
 }
 
@@ -84,8 +86,12 @@ const PROVIDERS: Record<TunnelProviderName, ProviderSpec> = {
             const m = line.match(NGROK_URL);
             return m?.[1] ?? m?.[2] ?? null;
         },
+        env: (settings): Record<string, string> =>
+            settings.ngrok.authtoken
+                ? { NGROK_AUTHTOKEN: settings.ngrok.authtoken }
+                : {},
         installHint:
-            "Install ngrok and run `ngrok config add-authtoken <token>`: https://ngrok.com/download",
+            "Install ngrok and set your authtoken in Tunnel Settings: https://ngrok.com/download",
     },
 };
 
@@ -107,8 +113,10 @@ export function startProvider(
         resolvedStaticUrl = spec.staticUrl(settings);
     }
 
+    const extraEnv = spec.env ? spec.env(settings) : {};
     const child = spawn(spec.command, spec.args(port, settings), {
         stdio: ["ignore", "pipe", "pipe"],
+        env: { ...process.env, ...extraEnv },
     });
 
     const url = new Promise<string>((resolve, reject) => {

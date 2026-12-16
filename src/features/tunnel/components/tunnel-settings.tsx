@@ -50,6 +50,7 @@ export const TunnelSettings = () => {
     const [webhookBaseUrl, setWebhookBaseUrl] = useState("");
     const [cfMode, setCfMode] = useState<"quick" | "named">("quick");
     const [cfToken, setCfToken] = useState("");
+    const [ngrokAuthtoken, setNgrokAuthtoken] = useState("");
     const [ngrokDomain, setNgrokDomain] = useState("");
 
     useEffect(() => {
@@ -59,6 +60,7 @@ export const TunnelSettings = () => {
         setWebhookBaseUrl(configData.webhookBaseUrl ?? "");
         setCfMode(configData.cloudflared.mode);
         setCfToken(configData.cloudflared.token ?? "");
+        setNgrokAuthtoken(configData.ngrok.authtoken ?? "");
         setNgrokDomain(configData.ngrok.domain ?? "");
     }, [configData]);
 
@@ -120,6 +122,7 @@ export const TunnelSettings = () => {
                 token: cfToken.trim() || undefined,
             },
             ngrok: {
+                authtoken: ngrokAuthtoken.trim() || undefined,
                 domain: ngrokDomain.trim() || undefined,
             },
         });
@@ -316,16 +319,30 @@ export const TunnelSettings = () => {
                         )}
 
                         {provider === "ngrok" && (
-                            <div className="space-y-2 rounded-lg border p-4">
-                                <Label htmlFor="ngrok-domain">
-                                    Reserved Domain (optional)
-                                </Label>
-                                <Input
-                                    id="ngrok-domain"
-                                    placeholder="my-app.ngrok-free.app"
-                                    value={ngrokDomain}
-                                    onChange={(e) => setNgrokDomain(e.target.value)}
-                                />
+                            <div className="space-y-4 rounded-lg border p-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="ngrok-authtoken">
+                                        Authtoken (optional if already configured)
+                                    </Label>
+                                    <Input
+                                        id="ngrok-authtoken"
+                                        type="password"
+                                        placeholder="2abc...xyz"
+                                        value={ngrokAuthtoken}
+                                        onChange={(e) => setNgrokAuthtoken(e.target.value)}
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="ngrok-domain">
+                                        Reserved Domain (optional)
+                                    </Label>
+                                    <Input
+                                        id="ngrok-domain"
+                                        placeholder="my-app.ngrok-free.app"
+                                        value={ngrokDomain}
+                                        onChange={(e) => setNgrokDomain(e.target.value)}
+                                    />
+                                </div>
                             </div>
                         )}
 

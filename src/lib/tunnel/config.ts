@@ -8,6 +8,7 @@ export interface CloudflaredConfig {
 }
 
 export interface NgrokConfig {
+    authtoken?: string;
     domain?: string;
 }
 
@@ -40,6 +41,7 @@ function getEnvFallbackSettings(): TunnelSettings {
     const envProvider = normalizeProvider(process.env.TUNNEL_PROVIDER);
     const webhookBaseUrl = process.env.WEBHOOK_BASE_URL?.trim() || null;
     const cloudflaredToken = process.env.TUNNEL_CLOUDFLARED_TOKEN?.trim() || undefined;
+    const ngrokAuthtoken = process.env.NGROK_AUTHTOKEN?.trim() || undefined;
     const ngrokDomain = process.env.TUNNEL_NGROK_DOMAIN?.trim() || undefined;
 
     const provider: TunnelProviderType =
@@ -58,6 +60,7 @@ function getEnvFallbackSettings(): TunnelSettings {
             token: cloudflaredToken,
         },
         ngrok: {
+            authtoken: ngrokAuthtoken,
             domain: ngrokDomain,
         },
     };
@@ -83,6 +86,7 @@ export async function getTunnelSettings(): Promise<TunnelSettings> {
                 token: json.cloudflared?.token?.trim() || undefined,
             },
             ngrok: {
+                authtoken: json.ngrok?.authtoken?.trim() || undefined,
                 domain: json.ngrok?.domain?.trim() || undefined,
             },
         };
@@ -102,6 +106,7 @@ export async function saveTunnelSettings(
             token: settings.cloudflared.token?.trim() || undefined,
         },
         ngrok: {
+            authtoken: settings.ngrok.authtoken?.trim() || undefined,
             domain: settings.ngrok.domain?.trim() || undefined,
         },
     };
