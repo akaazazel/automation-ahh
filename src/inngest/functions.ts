@@ -5,11 +5,12 @@ import prisma from "@/lib/db";
 import { topologicalSort } from "./utils";
 import { NodeType } from "@/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
-import { exec } from "child_process";
+import { workflowChannel } from "./channels";
 
 export const executeWorkflow = inngest.createFunction(
     {
         id: "execute-workflow",
+        // retries: 1,
         triggers: { event: "workflows/execute.workflow" },
     },
     async ({ event, step }) => {
@@ -33,14 +34,31 @@ export const executeWorkflow = inngest.createFunction(
 
         let context = event.data.initialData || {};
 
+        const statusTopic = workflowChannel(workflowId).status;
+        const publish = (
+            nodeId: string,
+            status: "loading" | "success" | "error",
+        ) =>
+            step.realtime.publish(`status-${nodeId}-${status}`, statusTopic, {
+                nodeId,
+                status,
+            });
+
         for (const node of sortedNodes) {
             const executor = getExecutor(node.type as NodeType);
-            context = await executor({
-                data: node.data as Record<string, unknown>,
-                nodeId: node.id,
-                context,
-                step,
-            });
+            await publish(node.id, "loading");
+            try {
+                context = await executor({
+                    data: node.data as Record<string, unknown>,
+                    nodeId: node.id,
+                    context,
+                    step,
+                });
+            } catch (error) {
+                await publish(node.id, "error");
+                throw error;
+            }
+            await publish(node.id, "success");
         }
 
         return { workflowId, result: context };

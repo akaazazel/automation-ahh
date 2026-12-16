@@ -7,11 +7,7 @@ export const manualTriggerExecutor: NodeExecutor<ManualTriggerData> = async ({
     context,
     step,
 }) => {
-    // TODO: publish loading
-
     const result = await step.run("manual-trigger", async () => context);
-
-    // TODO: publish success
 
     return result;
 };

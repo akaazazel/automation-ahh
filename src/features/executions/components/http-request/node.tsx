@@ -19,8 +19,6 @@ export const HttpRequestNode = memo((props: NodeProps<HttpRequestNodeType>) => {
     const [dialogOpen, setDialogOpen] = useState(false);
     const { setNodes } = useReactFlow();
 
-    const nodeStatus = "initial";
-
     const handleOpenSettings = () => setDialogOpen(true);
 
     const handleSubmit = (values: HttpRequestFormValues) => {
@@ -60,7 +58,6 @@ export const HttpRequestNode = memo((props: NodeProps<HttpRequestNodeType>) => {
                 icon={GlobeIcon}
                 name="HTTP Request"
                 description={description}
-                status={nodeStatus}
                 onSettings={handleOpenSettings}
                 onDoubleClick={handleOpenSettings}
             />

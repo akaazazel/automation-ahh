@@ -4,10 +4,10 @@ import { type NodeProps, Position, useReactFlow } from "@xyflow/react";
 import type { LucideIcon } from "lucide-react";
 import Image from "next/image";
 import { memo, type ReactNode, useCallback } from "react";
+import { useNodeStatus } from "@/features/editor/hooks/use-node-status";
 import { BaseNode, BaseNodeContent } from "@/components/react-flow/base-node";
 import { BaseHandle } from "@/components/react-flow/base-handle";
 import { WorkflowNode } from "@/components/workflow-node";
-import NextNodeServer from "next/dist/server/next-server";
 import {
     NodeStatus,
     NodeStatusIndicator,
@@ -30,11 +30,12 @@ export const BaseTriggerNode = memo(
         name,
         description,
         children,
-        status = "initial",
+        status: statusProp = "initial",
         onSettings,
         onDoubleClick,
     }: BaseTriggerNodeProps) => {
         const { setNodes, setEdges } = useReactFlow();
+        const status = useNodeStatus(id) ?? statusProp;
 
         const handleDelete = () => {
             setNodes((currentNodes) => {
