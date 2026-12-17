@@ -63,12 +63,14 @@ export const executeWorkflow = inngest.createFunction(
         const statusTopic = workflowChannel(workflowId).status;
         const publish = (
             nodeId: string,
-            status: "loading" | "success" | "error",
+            status: "initial" | "loading" | "success" | "error",
         ) =>
             step.realtime.publish(`status-${nodeId}-${status}`, statusTopic, {
                 nodeId,
                 status,
             });
+
+        await publish("*", "initial");
 
         for (const node of sortedNodes) {
             const parents = incoming.get(node.id);

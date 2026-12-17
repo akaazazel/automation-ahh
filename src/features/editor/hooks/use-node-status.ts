@@ -26,13 +26,17 @@ export const useNodeStatusSubscription = (workflowId: string) => {
     useEffect(() => {
         if (!messages.delta.length) return;
         setStatuses((prev) => {
-            const next = { ...prev };
+            let next = { ...prev };
             for (const msg of messages.delta) {
                 const { nodeId, status } = msg.data as {
                     nodeId: string;
                     status: NodeStatus;
                 };
-                next[nodeId] = status;
+                if (nodeId === "*") {
+                    next = {};
+                } else {
+                    next[nodeId] = status;
+                }
             }
             return next;
         });
