@@ -6,10 +6,12 @@ import { topologicalSort } from "./utils";
 import { NodeType } from "@/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
 import { BranchResult } from "@/features/executions/types";
+import { workflowChannel } from "./channels";
 
 export const executeWorkflow = inngest.createFunction(
     {
         id: "execute-workflow",
+        // retries: 1,
         triggers: { event: "workflows/execute.workflow" },
     },
     async ({ event, step }) => {
@@ -58,6 +60,16 @@ export const executeWorkflow = inngest.createFunction(
 
         let context = event.data.initialData || {};
 
+        const statusTopic = workflowChannel(workflowId).status;
+        const publish = (
+            nodeId: string,
+            status: "loading" | "success" | "error",
+        ) =>
+            step.realtime.publish(`status-${nodeId}-${status}`, statusTopic, {
+                nodeId,
+                status,
+            });
+
         for (const node of sortedNodes) {
             const parents = incoming.get(node.id);
 
@@ -75,20 +87,27 @@ export const executeWorkflow = inngest.createFunction(
             }
 
             const executor = getExecutor(node.type as NodeType);
-            const result = await executor({
-                data: node.data as Record<string, unknown>,
-                nodeId: node.id,
-                context,
-                step,
-            });
+            await publish(node.id, "loading");
+            try {
+                const result = await executor({
+                    data: node.data as Record<string, unknown>,
+                    nodeId: node.id,
+                    context,
+                    step,
+                });
 
-            if (result instanceof BranchResult) {
-                context = result.context;
-                activeOutputs.set(node.id, new Set(result.activeOutputs));
-            } else {
-                context = result;
-                activeOutputs.set(node.id, null);
+                if (result instanceof BranchResult) {
+                    context = result.context;
+                    activeOutputs.set(node.id, new Set(result.activeOutputs));
+                } else {
+                    context = result;
+                    activeOutputs.set(node.id, null);
+                }
+            } catch (error) {
+                await publish(node.id, "error");
+                throw error;
             }
+            await publish(node.id, "success");
         }
 
         return { workflowId, result: context };

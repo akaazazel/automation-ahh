@@ -11,6 +11,7 @@ const SettingsPage = async () => {
                 <EntityHeader
                     title="Settings"
                     description="Configure application-wide integrations and webhook tunneling."
+                    newButtonLabel=""
                 />
             }
         >

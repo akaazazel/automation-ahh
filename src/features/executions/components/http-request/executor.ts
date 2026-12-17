@@ -24,8 +24,6 @@ export const httpRequestExecutor: NodeExecutor<HttpRequestData> = async ({
     context,
     step,
 }) => {
-    // TODO: publish loading
-
     if (!data.endpoint) {
         throw new NonRetriableError(
             "HTTP Request node: No endpoint configured!",
@@ -80,8 +78,6 @@ export const httpRequestExecutor: NodeExecutor<HttpRequestData> = async ({
             [data.variableName]: responsePayload,
         };
     });
-
-    // TODO: publish success
 
     return result;
 };

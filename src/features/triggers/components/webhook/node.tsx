@@ -19,7 +19,6 @@ export const WebhookNode = memo((props: NodeProps) => {
                 icon={WebhookIcon}
                 name="Webhook"
                 description="Runs when its URL is called"
-                status="initial"
                 onSettings={handleOpenSettings}
                 onDoubleClick={handleOpenSettings}
             />

@@ -11,7 +11,7 @@ export const executorRegistry: Record<NodeType, NodeExecutor> = {
     [NodeType.MANUAL_TRIGGER]: manualTriggerExecutor,
     [NodeType.INITIAL]: manualTriggerExecutor,
     [NodeType.WEBHOOK]: webhookExecutor,
-    [NodeType.HTTP_REQUEST]: httpRequestExecutor,
+    [NodeType.HTTP_REQUEST]: httpRequestExecutor as NodeExecutor,
     [NodeType.VARIABLE]: variableExecutor,
     [NodeType.PARSE_JSON]: parseJsonExecutor,
     [NodeType.IF]: ifExecutor,

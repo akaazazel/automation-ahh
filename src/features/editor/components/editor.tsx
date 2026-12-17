@@ -28,6 +28,7 @@ import { useSetAtom } from "jotai";
 import { editorAtom } from "../store/atoms";
 import { NodeType } from "@/generated/prisma/enums";
 import { ExecuteWorkflowButton } from "./execute-workflow-button";
+import { useNodeStatusSubscription } from "../hooks/use-node-status";
 
 export const EditorLoading = () => {
     return <LoadingView message="Loading editor..." />;
@@ -41,6 +42,7 @@ export const Editor = ({ workflowId }: { workflowId: string }) => {
     const { data: workflow } = useSuspenseWorkflow(workflowId);
 
     const setEditor = useSetAtom(editorAtom);
+    useNodeStatusSubscription(workflowId);
 
     const [nodes, setNodes] = useState<Node[]>(workflow.nodes);
     const [edges, setEdges] = useState<Edge[]>(workflow.edges);

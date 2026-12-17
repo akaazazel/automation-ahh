@@ -42,7 +42,6 @@ export const VariableNode = memo((props: NodeProps<VariableNodeType>) => {
                 icon={VariableIcon}
                 name="Variable"
                 description={description}
-                status="initial"
                 onSettings={handleOpenSettings}
                 onDoubleClick={handleOpenSettings}
             />

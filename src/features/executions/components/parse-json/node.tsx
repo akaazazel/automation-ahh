@@ -42,7 +42,6 @@ export const ParseJsonNode = memo((props: NodeProps<ParseJsonNodeType>) => {
                 icon={BracesIcon}
                 name="Parse JSON"
                 description={description}
-                status="initial"
                 onSettings={handleOpenSettings}
                 onDoubleClick={handleOpenSettings}
             />

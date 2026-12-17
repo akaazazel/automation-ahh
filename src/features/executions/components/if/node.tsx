@@ -53,7 +53,6 @@ export const IfNode = memo((props: NodeProps<IfNodeType>) => {
                 icon={GitBranchIcon}
                 name="If / Else"
                 description={description}
-                status="initial"
                 outputs={OUTPUTS}
                 onSettings={handleOpenSettings}
                 onDoubleClick={handleOpenSettings}
