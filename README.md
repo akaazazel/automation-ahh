@@ -196,6 +196,17 @@ Full details in [`.docs/BUILD_PLAN.md`](.docs/BUILD_PLAN.md).
 - [ ] **M11.** Evaluation
 - [ ] **M12.** Hardening and docs
 
+## Active branches
+
+Summary of the current working branches for developers:
+
+| Branch | What it's about | Current state |
+| ------ | --------------- | ------------- |
+| `main` | Stable integration branch | Includes workflow CRUD, editor state, node execution (topological sort + Inngest), and Handlebars templating (`node-templating`). |
+| `container` | Containerization / Docker setup | Tracks `main` up through `editor-state` (node dialogs, status indicators, grid snap, delete). |
+| `realtime-nodes` | Live per-node execution status in the editor | Adds Inngest realtime channel (`workflowChannel`), `useNodeStatus` / `useNodeStatusSubscription` Jotai hook, and `loading` / `success` / `error` status publishing in `executeWorkflow`. |
+| `variable-parse-json-webhook-nodes` | New workflow nodes + branching + tunneling + realtime status | Adds `Variable`, `ParseJson`, `If` (branching via `BranchResult`), and `Webhook` trigger nodes, ngrok tunnel settings, and merges `realtime-nodes` with a fix to reset all node statuses to `initial` on each new trigger run. |
+
 ## Contributing
 
 1. Branch from `main` and open a pull request.
