@@ -66,7 +66,9 @@ export const BaseExecutionNode = memo(
             >
                 <NodeStatusIndicator status={status} variant="border">
                     <BaseNode status={status} onDoubleClick={onDoubleClick}>
-                        <BaseNodeContent>
+                        <BaseNodeContent
+                            style={outputs ? { minHeight: outputs.length * 20 } : undefined}
+                        >
                             {typeof Icon === "string" ? (
                                 <Image
                                     src={Icon}

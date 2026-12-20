@@ -1,0 +1,13 @@
+ALTER TYPE "NodeType" ADD VALUE 'SCHEDULE';
+ALTER TYPE "NodeType" ADD VALUE 'SWITCH';
+ALTER TYPE "NodeType" ADD VALUE 'LOOP';
+ALTER TYPE "NodeType" ADD VALUE 'RESPOND_TO_WEBHOOK';
+
+CREATE TABLE "WebhookResponse" (
+    "id" TEXT NOT NULL,
+    "status" INTEGER NOT NULL,
+    "contentType" TEXT NOT NULL,
+    "body" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "WebhookResponse_pkey" PRIMARY KEY ("id")
+);

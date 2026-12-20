@@ -5,7 +5,7 @@ import prisma from "@/lib/db";
 import { topologicalSort } from "./utils";
 import { NodeType } from "@/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
-import { BranchResult } from "@/features/executions/types";
+import { BranchResult, LoopResult, type WorkflowContext } from "@/features/executions/types";
 import { workflowChannel } from "./channels";
 
 export const executeWorkflow = inngest.createFunction(
@@ -72,45 +72,108 @@ export const executeWorkflow = inngest.createFunction(
 
         await publish("*", "initial");
 
-        for (const node of sortedNodes) {
-            const parents = incoming.get(node.id);
-
-            // Entry nodes (no incoming connections) always run. Any other
-            // node runs only if at least one incoming connection is live:
-            // its source ran and chose the handle the connection leaves from.
-            if (parents && parents.length > 0) {
-                const isLive = parents.some((conn) => {
-                    if (!activeOutputs.has(conn.fromNodeId)) return false;
-                    const active = activeOutputs.get(conn.fromNodeId);
-                    return active === null || active?.has(conn.fromOutput);
-                });
-
-                if (!isLive) continue;
+        // Every node reachable from the given output handle of a node.
+        const reachable = (fromId: string, output: string) => {
+            const seen = new Set<string>();
+            const queue = connections
+                .filter((c) => c.fromNodeId === fromId && c.fromOutput === output)
+                .map((c) => c.toNodeId);
+            for (let id = queue.pop(); id; id = queue.pop()) {
+                if (seen.has(id)) continue;
+                seen.add(id);
+                queue.push(...connections.filter((c) => c.fromNodeId === id).map((c) => c.toNodeId));
             }
+            return seen;
+        };
 
-            const executor = getExecutor(node.type as NodeType);
-            await publish(node.id, "loading");
-            try {
-                const result = await executor({
-                    data: node.data as Record<string, unknown>,
-                    nodeId: node.id,
-                    context,
-                    step,
-                });
+        const runNodes = async (nodes: typeof sortedNodes) => {
+            // Loop bodies are run by their Loop node, not by this pass.
+            const handled = new Set<string>();
 
-                if (result instanceof BranchResult) {
-                    context = result.context;
-                    activeOutputs.set(node.id, new Set(result.activeOutputs));
-                } else {
-                    context = result;
-                    activeOutputs.set(node.id, null);
+            for (const node of nodes) {
+                if (handled.has(node.id)) continue;
+
+                const parents = incoming.get(node.id);
+
+                // Entry nodes (no incoming connections) always run. Any other
+                // node runs only if at least one incoming connection is live:
+                // its source ran and chose the handle the connection leaves from.
+                if (parents && parents.length > 0) {
+                    const isLive = parents.some((conn) => {
+                        if (!activeOutputs.has(conn.fromNodeId)) return false;
+                        const active = activeOutputs.get(conn.fromNodeId);
+                        return active === null || active?.has(conn.fromOutput);
+                    });
+
+                    if (!isLive) continue;
                 }
-            } catch (error) {
-                await publish(node.id, "error");
-                throw error;
+
+                const executor = getExecutor(node.type as NodeType);
+                await publish(node.id, "loading");
+                try {
+                    const result = await executor({
+                        data: node.data as Record<string, unknown>,
+                        nodeId: node.id,
+                        context,
+                        step,
+                    });
+
+                    if (result instanceof BranchResult) {
+                        context = result.context;
+                        activeOutputs.set(node.id, new Set(result.activeOutputs));
+                    } else if (result instanceof LoopResult) {
+                        const bodyIds = reachable(node.id, "loop");
+                        const doneIds = reachable(node.id, "done");
+                        const body = nodes.filter((n) => bodyIds.has(n.id));
+
+                        for (const n of body) {
+                            const outside = incoming
+                                .get(n.id)
+                                ?.some((c) => c.fromNodeId !== node.id && !bodyIds.has(c.fromNodeId));
+                            if (doneIds.has(n.id) || outside) {
+                                throw new NonRetriableError(
+                                    "Loop node: the Loop branch cannot merge with other branches!",
+                                );
+                            }
+                            handled.add(n.id);
+                        }
+
+                        const base = result.context;
+                        const results: WorkflowContext[] = [];
+
+                        for (const [index, item] of result.items.entries()) {
+                            context = { ...base, [result.itemName]: item, [`${result.itemName}Index`]: index };
+                            const start = context;
+                            for (const n of body) activeOutputs.delete(n.id);
+                            activeOutputs.set(node.id, new Set(["loop"]));
+
+                            await runNodes(body);
+
+                            // Keep only what this iteration added or changed.
+                            results.push(
+                                Object.fromEntries(
+                                    Object.entries(context).filter(
+                                        ([key, value]) => JSON.stringify(value) !== JSON.stringify(start[key]),
+                                    ),
+                                ),
+                            );
+                        }
+
+                        context = { ...base, [result.resultName]: results };
+                        activeOutputs.set(node.id, new Set(["done"]));
+                    } else {
+                        context = result;
+                        activeOutputs.set(node.id, null);
+                    }
+                } catch (error) {
+                    await publish(node.id, "error");
+                    throw error;
+                }
+                await publish(node.id, "success");
             }
-            await publish(node.id, "success");
-        }
+        };
+
+        await runNodes(sortedNodes);
 
         return { workflowId, result: context };
     },

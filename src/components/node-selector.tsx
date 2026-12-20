@@ -4,6 +4,11 @@ import { createId } from "@paralleldrive/cuid2";
 import { useReactFlow } from "@xyflow/react";
 import {
     BracesIcon,
+    TerminalIcon,
+    ClockIcon,
+    RepeatIcon,
+    ReplyIcon,
+    SplitIcon,
     GitBranchIcon,
     GlobeIcon,
     MousePointerIcon,
@@ -44,6 +49,12 @@ const triggerNodes: NodeTypeOption[] = [
         description: "Runs the flow when a URL is called.",
         icon: WebhookIcon,
     },
+    {
+        type: NodeType.SCHEDULE,
+        label: "Schedule",
+        description: "Runs the flow at a time or interval.",
+        icon: ClockIcon,
+    },
 ];
 
 const executionNodes: NodeTypeOption[] = [
@@ -71,11 +82,36 @@ const executionNodes: NodeTypeOption[] = [
         description: "Branches the flow on a condition.",
         icon: GitBranchIcon,
     },
+    {
+        type: NodeType.SWITCH,
+        label: "Switch",
+        description: "Routes to one of many paths by value.",
+        icon: SplitIcon,
+    },
+    {
+        type: NodeType.LOOP,
+        label: "Loop",
+        description: "Processes every item in an array.",
+        icon: RepeatIcon,
+    },
+    {
+        type: NodeType.RESPOND_TO_WEBHOOK,
+        label: "Respond to Webhook",
+        description: "Returns a response to the webhook caller.",
+        icon: ReplyIcon,
+    },
+    {
+        type: NodeType.OUTPUT,
+        label: "Output",
+        description: "Prints data to the server log.",
+        icon: TerminalIcon,
+    },
 ];
 
 const singleInstanceTriggers: Partial<Record<NodeType, string>> = {
     [NodeType.MANUAL_TRIGGER]: "manual trigger",
     [NodeType.WEBHOOK]: "webhook trigger",
+    [NodeType.SCHEDULE]: "schedule trigger",
 };
 
 interface NodeSelectorProps {

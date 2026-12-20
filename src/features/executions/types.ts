@@ -23,7 +23,17 @@ export class BranchResult {
     ) {}
 }
 
-export type NodeExecutorResult = WorkflowContext | BranchResult;
+/** Returned by the Loop node; the scheduler runs the "loop" branch once per item. */
+export class LoopResult {
+    constructor(
+        public readonly context: WorkflowContext,
+        public readonly items: unknown[],
+        public readonly itemName: string,
+        public readonly resultName: string,
+    ) {}
+}
+
+export type NodeExecutorResult = WorkflowContext | BranchResult | LoopResult;
 
 export type NodeExecutor<TData = Record<string, unknown>> = (
     params: NodeExecutorParams<TData>,

@@ -25,6 +25,25 @@ async function parseBody(request: NextRequest): Promise<unknown> {
     return text;
 }
 
+async function waitForResponse(id: string): Promise<Response> {
+    const deadline = Date.now() + 30_000;
+
+    while (Date.now() < deadline) {
+        const result = await prisma.webhookResponse.findUnique({ where: { id } });
+        if (result) {
+            await prisma.webhookResponse.delete({ where: { id } });
+            const empty = [204, 205, 304].includes(result.status);
+            return new Response(empty ? null : result.body, {
+                status: result.status,
+                headers: { "content-type": result.contentType },
+            });
+        }
+        await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    return NextResponse.json({ success: false, error: "Workflow did not respond in time" }, { status: 504 });
+}
+
 async function handle(request: NextRequest, { params }: RouteContext) {
     const { workflowId } = await params;
 
@@ -42,12 +61,19 @@ async function handle(request: NextRequest, { params }: RouteContext) {
 
     const body = await parseBody(request);
 
+    const responder = await prisma.node.findFirst({
+        where: { workflowId, type: NodeType.RESPOND_TO_WEBHOOK },
+        select: { id: true },
+    });
+    const requestId = responder ? crypto.randomUUID() : undefined;
+
     await inngest.send({
         name: "workflows/execute.workflow",
         data: {
             workflowId,
             initialData: {
                 webhook: {
+                    requestId,
                     method: request.method,
                     headers: Object.fromEntries(request.headers),
                     query: Object.fromEntries(request.nextUrl.searchParams),
@@ -56,6 +82,8 @@ async function handle(request: NextRequest, { params }: RouteContext) {
             },
         },
     });
+
+    if (requestId) return waitForResponse(requestId);
 
     return NextResponse.json({ success: true }, { status: 202 });
 }

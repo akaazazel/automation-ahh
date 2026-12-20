@@ -99,6 +99,11 @@ enum NodeType {
   VARIABLE
   PARSE_JSON
   IF
+  SCHEDULE
+  SWITCH
+  LOOP
+  RESPOND_TO_WEBHOOK
+  OUTPUT
 }
 
 model Node {
@@ -145,4 +150,12 @@ model TunnelConfig {
   config         Json?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+}
+
+model WebhookResponse {
+  id          String   @id
+  status      Int
+  contentType String
+  body        String
+  createdAt   DateTime @default(now())
 }
