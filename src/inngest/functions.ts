@@ -5,7 +5,11 @@ import prisma from "@/lib/db";
 import { topologicalSort } from "./utils";
 import { NodeType } from "@/generated/prisma/enums";
 import { getExecutor } from "@/features/executions/lib/executor-registry";
-import { BranchResult, LoopResult, type WorkflowContext } from "@/features/executions/types";
+import {
+    BranchResult,
+    LoopResult,
+    type WorkflowContext,
+} from "@/features/executions/types";
 import { workflowChannel } from "./channels";
 
 export const executeWorkflow = inngest.createFunction(
@@ -61,14 +65,29 @@ export const executeWorkflow = inngest.createFunction(
         let context = event.data.initialData || {};
 
         const statusTopic = workflowChannel(workflowId).status;
+        // Step IDs must be unique within a run, and Loop bodies run repeatedly.
+        // Execution is sequential, so these counters are stable across replays.
+        let publishCount = 0;
+        let stepCount = 0;
         const publish = (
             nodeId: string,
             status: "initial" | "loading" | "success" | "error",
         ) =>
-            step.realtime.publish(`status-${nodeId}-${status}`, statusTopic, {
-                nodeId,
-                status,
-            });
+            step.realtime.publish(
+                `status-${nodeId}-${status}-${publishCount++}`,
+                statusTopic,
+                { nodeId, status },
+            );
+
+        // The same `step`, with a unique suffix on every `step.run` ID.
+        const nodeStep = {
+            ...step,
+            run: ((id: string, fn: () => unknown) =>
+                step.run(`${id}-${stepCount++}`, fn)) as typeof step.run,
+        };
+
+        // Last outcome of every node that ran.
+        const finalStatuses = new Map<string, "success" | "error">();
 
         await publish("*", "initial");
 
@@ -76,17 +95,23 @@ export const executeWorkflow = inngest.createFunction(
         const reachable = (fromId: string, output: string) => {
             const seen = new Set<string>();
             const queue = connections
-                .filter((c) => c.fromNodeId === fromId && c.fromOutput === output)
+                .filter(
+                    (c) => c.fromNodeId === fromId && c.fromOutput === output,
+                )
                 .map((c) => c.toNodeId);
             for (let id = queue.pop(); id; id = queue.pop()) {
                 if (seen.has(id)) continue;
                 seen.add(id);
-                queue.push(...connections.filter((c) => c.fromNodeId === id).map((c) => c.toNodeId));
+                queue.push(
+                    ...connections
+                        .filter((c) => c.fromNodeId === id)
+                        .map((c) => c.toNodeId),
+                );
             }
             return seen;
         };
 
-        const runNodes = async (nodes: typeof sortedNodes) => {
+        const runNodes = async (nodes: typeof sortedNodes, inLoop = false) => {
             // Loop bodies are run by their Loop node, not by this pass.
             const handled = new Set<string>();
 
@@ -109,18 +134,21 @@ export const executeWorkflow = inngest.createFunction(
                 }
 
                 const executor = getExecutor(node.type as NodeType);
-                await publish(node.id, "loading");
+                if (!inLoop) await publish(node.id, "loading");
                 try {
                     const result = await executor({
                         data: node.data as Record<string, unknown>,
                         nodeId: node.id,
                         context,
-                        step,
+                        step: nodeStep,
                     });
 
                     if (result instanceof BranchResult) {
                         context = result.context;
-                        activeOutputs.set(node.id, new Set(result.activeOutputs));
+                        activeOutputs.set(
+                            node.id,
+                            new Set(result.activeOutputs),
+                        );
                     } else if (result instanceof LoopResult) {
                         const bodyIds = reachable(node.id, "loop");
                         const doneIds = reachable(node.id, "done");
@@ -129,7 +157,11 @@ export const executeWorkflow = inngest.createFunction(
                         for (const n of body) {
                             const outside = incoming
                                 .get(n.id)
-                                ?.some((c) => c.fromNodeId !== node.id && !bodyIds.has(c.fromNodeId));
+                                ?.some(
+                                    (c) =>
+                                        c.fromNodeId !== node.id &&
+                                        !bodyIds.has(c.fromNodeId),
+                                );
                             if (doneIds.has(n.id) || outside) {
                                 throw new NonRetriableError(
                                     "Loop node: the Loop branch cannot merge with other branches!",
@@ -142,18 +174,24 @@ export const executeWorkflow = inngest.createFunction(
                         const results: WorkflowContext[] = [];
 
                         for (const [index, item] of result.items.entries()) {
-                            context = { ...base, [result.itemName]: item, [`${result.itemName}Index`]: index };
+                            context = {
+                                ...base,
+                                [result.itemName]: item,
+                                [`${result.itemName}Index`]: index,
+                            };
                             const start = context;
                             for (const n of body) activeOutputs.delete(n.id);
                             activeOutputs.set(node.id, new Set(["loop"]));
 
-                            await runNodes(body);
+                            await runNodes(body, true);
 
                             // Keep only what this iteration added or changed.
                             results.push(
                                 Object.fromEntries(
                                     Object.entries(context).filter(
-                                        ([key, value]) => JSON.stringify(value) !== JSON.stringify(start[key]),
+                                        ([key, value]) =>
+                                            JSON.stringify(value) !==
+                                            JSON.stringify(start[key]),
                                     ),
                                 ),
                             );
@@ -166,14 +204,24 @@ export const executeWorkflow = inngest.createFunction(
                         activeOutputs.set(node.id, null);
                     }
                 } catch (error) {
+                    finalStatuses.set(node.id, "error");
                     await publish(node.id, "error");
                     throw error;
                 }
-                await publish(node.id, "success");
+                finalStatuses.set(node.id, "success");
+                if (!inLoop) await publish(node.id, "success");
             }
         };
 
-        await runNodes(sortedNodes);
+        try {
+            await runNodes(sortedNodes);
+        } finally {
+            // Realtime messages are not replayed, so send each outcome again to
+            // repair any node whose update the editor missed during the run.
+            for (const [nodeId, status] of finalStatuses) {
+                await publish(nodeId, status);
+            }
+        }
 
         return { workflowId, result: context };
     },

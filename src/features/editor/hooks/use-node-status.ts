@@ -1,7 +1,7 @@
 "use client";
 
 import { useAtomValue, useSetAtom } from "jotai";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useRealtime } from "inngest/react";
 import type { NodeStatus } from "@/components/react-flow/node-status-indicator";
 import { workflowChannel } from "@/inngest/channels";
@@ -20,14 +20,27 @@ export const useNodeStatusSubscription = (workflowId: string) => {
         channel: workflowChannel(workflowId),
         topics: ["status"],
         token: () => fetchWorkflowStatusToken(workflowId),
-        historyLimit: 0,
+        // `messages.delta` is overwritten by each message, so updates arriving
+        // between two renders are lost. `messages.all` keeps every one of them.
+        historyLimit: null,
+        // Pausing drops the socket, and messages sent meanwhile are not replayed.
+        pauseOnHidden: false,
     });
 
+    // Number of messages from `messages.all` already applied.
+    const applied = useRef(0);
+
     useEffect(() => {
-        if (!messages.delta.length) return;
+        // The hook empties its history when the channel changes.
+        if (messages.all.length < applied.current) applied.current = 0;
+
+        const pending = messages.all.slice(applied.current);
+        if (!pending.length) return;
+        applied.current = messages.all.length;
+
         setStatuses((prev) => {
             let next = { ...prev };
-            for (const msg of messages.delta) {
+            for (const msg of pending) {
                 const { nodeId, status } = msg.data as {
                     nodeId: string;
                     status: NodeStatus;
@@ -40,5 +53,5 @@ export const useNodeStatusSubscription = (workflowId: string) => {
             }
             return next;
         });
-    }, [messages.delta, setStatuses]);
+    }, [messages.all, setStatuses]);
 };
